@@ -51,6 +51,39 @@ export const api = {
     }),
   upload: <T>(path: string, form: FormData) =>
     request<T>(path, { method: "POST", body: form }),
+  /** POST that returns a file. Saves via a click on an object URL. */
+  async download(path: string, data: unknown, fallbackName: string) {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      let msg = `Download failed: ${res.status}`;
+      try {
+        const payload = await res.json();
+        if (payload && typeof payload === "object" && "detail" in payload) {
+          msg = String((payload as { detail: unknown }).detail);
+        }
+      } catch {
+        /* ignore */
+      }
+      throw new ApiError(res.status, msg, null);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("content-disposition") || "";
+    const match = cd.match(/filename="?([^";]+)"?/i);
+    const filename = match?.[1] ?? fallbackName;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };
 
 export type HealthResponse = {

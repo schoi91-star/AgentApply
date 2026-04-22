@@ -4,22 +4,30 @@ import RewriteCard from "../components/RewriteCard";
 import { api, ApiError } from "../lib/api";
 import {
   LAST_MATCH_KEY,
+  type MatchRecord,
   type RewriteRecord,
 } from "../lib/types";
 
 export default function Review() {
   const matchId = useMemo(() => localStorage.getItem(LAST_MATCH_KEY), []);
+  const [match, setMatch] = useState<MatchRecord | null>(null);
   const [rewrites, setRewrites] = useState<RewriteRecord[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [exporting, setExporting] = useState<null | "docx" | "pdf">(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!matchId) return;
     setLoading(true);
-    api
-      .get<RewriteRecord[]>(`/api/rewrite/by-match/${matchId}`)
-      .then(setRewrites)
+    Promise.all([
+      api.get<MatchRecord>(`/api/match/${matchId}`),
+      api.get<RewriteRecord[]>(`/api/rewrite/by-match/${matchId}`),
+    ])
+      .then(([m, rws]) => {
+        setMatch(m);
+        setRewrites(rws);
+      })
       .catch((e) =>
         setError(
           e instanceof ApiError ? e.message : (e as Error).message || "Load failed"
@@ -27,6 +35,25 @@ export default function Review() {
       )
       .finally(() => setLoading(false));
   }, [matchId]);
+
+  async function exportFile(kind: "docx" | "pdf") {
+    if (!matchId || !match) return;
+    setError(null);
+    setExporting(kind);
+    try {
+      await api.download(
+        `/api/export/${kind}`,
+        { resume_id: match.resume_id, match_id: matchId },
+        `resume_tailored.${kind}`
+      );
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : (e as Error).message || "Export failed"
+      );
+    } finally {
+      setExporting(null);
+    }
+  }
 
   async function generate() {
     if (!matchId) return;
@@ -145,9 +172,48 @@ export default function Review() {
             ))}
           </div>
 
-          {/* Stage 6 will render Export DOCX/PDF buttons here */}
-          <section className="rounded-lg border border-dashed bg-slate-50 p-4 text-sm text-slate-600">
-            Next: export tailored DOCX / PDF. (Stage 6)
+          <section className="rounded-lg border bg-white p-4 space-y-2">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-semibold text-sm">Export tailored resume</h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Applies accepted and edited rewrites to your resume and
+                  renders a clean single-column document.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  className="px-3 py-1.5 rounded-md border text-sm disabled:opacity-50"
+                  onClick={() => exportFile("docx")}
+                  disabled={reviewed === 0 || exporting !== null}
+                  title={
+                    reviewed === 0
+                      ? "Review at least one rewrite first"
+                      : undefined
+                  }
+                >
+                  {exporting === "docx" ? "Building…" : "Download DOCX"}
+                </button>
+                <button
+                  className="px-3 py-1.5 rounded-md bg-brand-500 text-white text-sm disabled:opacity-50"
+                  onClick={() => exportFile("pdf")}
+                  disabled={reviewed === 0 || exporting !== null}
+                  title={
+                    reviewed === 0
+                      ? "Review at least one rewrite first"
+                      : undefined
+                  }
+                >
+                  {exporting === "pdf" ? "Building…" : "Download PDF"}
+                </button>
+              </div>
+            </div>
+            {reviewed === 0 && (
+              <p className="text-xs text-amber-600">
+                Accept, reject, or edit at least one rewrite above to enable
+                export.
+              </p>
+            )}
           </section>
         </>
       )}
