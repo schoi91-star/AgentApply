@@ -143,6 +143,23 @@ export type MatchRecord = {
   created_at: string | null;
 };
 
+export type RewriteStatus = "pending" | "accepted" | "rejected" | "edited";
+export type RewriteImpact = "high" | "medium" | "low";
+
+export type RewriteRecord = {
+  id: string;
+  match_id: string;
+  bullet_id: string;
+  original_text: string;
+  suggested_text: string;
+  rationale: string | null;
+  impact: RewriteImpact | null;
+  status: RewriteStatus;
+  final_text: string | null;
+  created_at: string | null;
+  decided_at: string | null;
+};
+
 export const LAST_RESUME_KEY = "agentapply:last_resume_id";
 export const LAST_JD_KEY = "agentapply:last_jd_id";
 export const LAST_MATCH_KEY = "agentapply:last_match_id";
