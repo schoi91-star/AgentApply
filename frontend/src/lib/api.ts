@@ -72,8 +72,21 @@ export const api = {
     }
     const blob = await res.blob();
     const cd = res.headers.get("content-disposition") || "";
-    const match = cd.match(/filename="?([^";]+)"?/i);
-    const filename = match?.[1] ?? fallbackName;
+    // Prefer RFC 5987 filename* (supports non-ASCII) when present; fall back
+    // to the ASCII-only `filename=` form.
+    let filename = fallbackName;
+    const utf8 = cd.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+    if (utf8?.[1]) {
+      try {
+        filename = decodeURIComponent(utf8[1]);
+      } catch {
+        /* malformed percent-encoding — fall through to ASCII form */
+      }
+    }
+    if (filename === fallbackName) {
+      const ascii = cd.match(/filename\s*=\s*"?([^";]+)"?/i);
+      if (ascii?.[1]) filename = ascii[1];
+    }
 
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

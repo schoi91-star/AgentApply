@@ -1,7 +1,12 @@
 """Anthropic client helpers. All agents go through here.
 
 - Single source of model IDs (from settings).
+- Client has an explicit 90 s timeout so a hung call cannot block a uvicorn
+  worker indefinitely.
 - `call_json` enforces JSON-only responses with one retry on parse failure.
+- System prompt is sent as a cacheable block (`cache_control: ephemeral`)
+  so repeated calls to the same agent reuse the system-prompt tokens when
+  they exceed Anthropic's cache threshold.
 - Never log full prompts or responses.
 """
 from __future__ import annotations
@@ -12,13 +17,17 @@ import re
 from functools import lru_cache
 from typing import Any, Optional
 
-from anthropic import Anthropic
+from anthropic import Anthropic, APIConnectionError, APIStatusError, APITimeoutError
 
 from app.config import get_settings
 
 log = logging.getLogger(__name__)
 
 _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*?\}|\[.*?\])\s*```", re.DOTALL)
+
+# Client-side timeout for a single LLM call. The Anthropic SDK default is 10
+# minutes, which is much longer than any of our request handlers should wait.
+_LLM_TIMEOUT_SECONDS = 90.0
 
 
 class LLMError(RuntimeError):
@@ -31,7 +40,11 @@ def get_client() -> Optional[Anthropic]:
     if not settings.has_anthropic:
         log.warning("Anthropic API key missing; LLM-backed endpoints will 503.")
         return None
-    return Anthropic(api_key=settings.anthropic_api_key)
+    return Anthropic(
+        api_key=settings.anthropic_api_key,
+        timeout=_LLM_TIMEOUT_SECONDS,
+        max_retries=1,
+    )
 
 
 def require_client() -> Anthropic:
@@ -85,6 +98,43 @@ def _parse_json_loose(text: str) -> Any:
     raise LLMError("Could not parse LLM output as JSON")
 
 
+def _system_blocks(system: str) -> list[dict[str, Any]]:
+    """Wrap the system prompt in the Anthropic content-block shape with ephemeral
+    caching. Below the 1024-token minimum Anthropic silently skips caching, so
+    the marker is harmless for short prompts and beneficial once prompts grow.
+    """
+    return [
+        {
+            "type": "text",
+            "text": system,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
+
+
+def _wrap_sdk_errors(exc: Exception) -> "Exception":
+    """Translate Anthropic SDK timeouts / network / status errors into an HTTP-friendly form."""
+    from fastapi import HTTPException
+
+    if isinstance(exc, APITimeoutError):
+        return HTTPException(
+            status_code=504,
+            detail="LLM request timed out after 90 s. Try again in a moment.",
+        )
+    if isinstance(exc, APIConnectionError):
+        return HTTPException(
+            status_code=502,
+            detail="Could not reach the Anthropic API.",
+        )
+    if isinstance(exc, APIStatusError):
+        # Surface the upstream status so rate limits / 400s aren't masked as 500.
+        return HTTPException(
+            status_code=502 if exc.status_code >= 500 else exc.status_code,
+            detail=f"LLM API error ({exc.status_code}).",
+        )
+    return exc
+
+
 def call_json(
     *,
     system: str,
@@ -96,20 +146,24 @@ def call_json(
     """Call Claude expecting a JSON object/array response.
 
     On parse failure, retries ONCE with a strict "return only valid JSON, no prose"
-    nudge appended. Raises LLMError on irrecoverable failure.
+    nudge appended. Raises LLMError on irrecoverable failure; SDK errors are
+    translated to FastAPI HTTPException by the surrounding helper.
     """
     client = require_client()
     settings = get_settings()
     model_id = model or settings.claude_model_default
 
     def _call(u: str) -> str:
-        msg = client.messages.create(
-            model=model_id,
-            max_tokens=max_tokens,
-            temperature=temperature,
-            system=system,
-            messages=[{"role": "user", "content": u}],
-        )
+        try:
+            msg = client.messages.create(
+                model=model_id,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                system=_system_blocks(system),
+                messages=[{"role": "user", "content": u}],
+            )
+        except (APITimeoutError, APIConnectionError, APIStatusError) as e:
+            raise _wrap_sdk_errors(e) from e
         return _extract_text(msg)
 
     try:
@@ -137,11 +191,14 @@ def call_text(
     client = require_client()
     settings = get_settings()
     model_id = model or settings.claude_model_default
-    msg = client.messages.create(
-        model=model_id,
-        max_tokens=max_tokens,
-        temperature=temperature,
-        system=system,
-        messages=[{"role": "user", "content": user}],
-    )
+    try:
+        msg = client.messages.create(
+            model=model_id,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            system=_system_blocks(system),
+            messages=[{"role": "user", "content": user}],
+        )
+    except (APITimeoutError, APIConnectionError, APIStatusError) as e:
+        raise _wrap_sdk_errors(e) from e
     return _extract_text(msg)

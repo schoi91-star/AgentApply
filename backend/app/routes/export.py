@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
@@ -26,7 +27,27 @@ class ExportBody(BaseModel):
 
 def _safe_filename(name: str, *, ext: str) -> str:
     base = re.sub(r"[^A-Za-z0-9._-]+", "_", (name or "resume").strip())
-    return f"{base}_tailored.{ext}"
+    if not base or base == "_":
+        base = "resume"
+    # Clip so a pathological contact.name can't produce a 10 KB header value.
+    return f"{base[:80]}_tailored.{ext}"
+
+
+def _utf8_filename(name: str, *, ext: str) -> str:
+    cleaned = (name or "resume").strip() or "resume"
+    return f"{cleaned[:80]}_tailored.{ext}"
+
+
+def _disposition(raw_name: str, *, ext: str) -> str:
+    """RFC 5987 Content-Disposition header.
+
+    Browsers prefer `filename*=UTF-8''<quoted>` and fall back to `filename=` if
+    they can't parse the extended form. Offering both keeps Korean/Japanese
+    names intact without breaking older clients.
+    """
+    ascii_part = _safe_filename(raw_name, ext=ext)
+    utf8_part = quote(_utf8_filename(raw_name, ext=ext), safe="")
+    return f"attachment; filename=\"{ascii_part}\"; filename*=UTF-8''{utf8_part}"
 
 
 def _load_assembled(body: ExportBody) -> tuple[Resume, str]:
@@ -69,13 +90,12 @@ def _load_assembled(body: ExportBody) -> tuple[Resume, str]:
 def export_docx(body: ExportBody) -> Response:
     resume, name = _load_assembled(body)
     data = render_resume_to_docx(resume)
-    filename = _safe_filename(name, ext="docx")
     return Response(
         content=data,
         media_type=(
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         ),
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": _disposition(name, ext="docx")},
     )
 
 
@@ -83,11 +103,10 @@ def export_docx(body: ExportBody) -> Response:
 def export_pdf(body: ExportBody) -> Response:
     resume, name = _load_assembled(body)
     data = render_resume_to_pdf(resume)
-    filename = _safe_filename(name, ext="pdf")
     return Response(
         content=data,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": _disposition(name, ext="pdf")},
     )
 
 

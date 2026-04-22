@@ -38,18 +38,8 @@ def _add_bullet(doc: Document, text: str) -> None:
     p = doc.add_paragraph(style="List Bullet")
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(0)
-    for run in p.runs:
-        run.font.size = Pt(10)
-    if not p.runs:
-        run = p.add_run(text)
-        run.font.size = Pt(10)
-    else:
-        # Replace placeholder run with actual text (python-docx sets empty run)
-        for r in p.runs:
-            r.text = ""
-        run = p.runs[0]
-        run.text = text
-        run.font.size = Pt(10)
+    run = p.add_run(text)
+    run.font.size = Pt(10)
 
 
 def render_resume_to_docx(resume: Resume) -> bytes:

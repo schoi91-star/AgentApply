@@ -4,10 +4,23 @@ from __future__ import annotations
 import io
 
 import docx
+from docx.opc.exceptions import PackageNotFoundError
+
+from app.services.document_errors import DocumentParseError
 
 
 def extract_text_from_docx(data: bytes) -> str:
-    document = docx.Document(io.BytesIO(data))
+    try:
+        document = docx.Document(io.BytesIO(data))
+    except PackageNotFoundError as e:
+        raise DocumentParseError(
+            "Could not decode DOCX. The file is not a valid Word document."
+        ) from e
+    except Exception as e:
+        raise DocumentParseError(
+            "Could not decode DOCX. The file may be corrupt."
+        ) from e
+
     lines: list[str] = []
 
     for para in document.paragraphs:

@@ -5,10 +5,11 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app.agents.rewrite import generate_rewrites
 from app.db import require_db
+from app.rate_limit import limiter
 from app.schemas.jd import JDStructured
 from app.schemas.match import DimensionScore
 from app.schemas.resume import Resume
@@ -55,7 +56,8 @@ def _flatten_bullet_text(resume: Resume) -> dict[str, str]:
 
 
 @router.post("/generate", response_model=RewriteGenerateResponse)
-def generate(body: RewriteGenerateBody) -> RewriteGenerateResponse:
+@limiter.limit("4/minute")
+def generate(request: Request, body: RewriteGenerateBody) -> RewriteGenerateResponse:
     db = require_db()
 
     m_res = db.table("matches").select("*").eq("id", body.match_id).limit(1).execute()

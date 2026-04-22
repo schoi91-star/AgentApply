@@ -4,11 +4,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.agents.match_scorer import score_match
 from app.db import require_db
+from app.rate_limit import limiter
 from app.schemas.jd import JDStructured
 from app.schemas.match import DimensionScore, MatchRecord
 from app.schemas.resume import Resume
@@ -52,7 +53,8 @@ def _load_jd(db, jd_id: str) -> JDStructured:
 
 
 @router.post("", response_model=MatchRecord)
-def create_match(body: MatchCreateBody) -> MatchRecord:
+@limiter.limit("8/minute")
+def create_match(request: Request, body: MatchCreateBody) -> MatchRecord:
     db = require_db()
     resume = _load_resume(db, body.resume_id)
     jd = _load_jd(db, body.jd_id)

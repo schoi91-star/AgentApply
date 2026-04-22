@@ -4,11 +4,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.agents.jd_analyzer import analyze_jd_text
 from app.db import require_db
+from app.rate_limit import limiter
 from app.schemas.jd import JDStructured
 
 router = APIRouter()
@@ -49,7 +50,8 @@ def _row_to_record(row: dict[str, Any]) -> JDRecord:
 
 
 @router.post("", response_model=JDRecord)
-def create_jd(body: JDCreateBody) -> JDRecord:
+@limiter.limit("12/minute")
+def create_jd(request: Request, body: JDCreateBody) -> JDRecord:
     text = body.text.strip()
     if len(text) > _MAX_RAW_LEN:
         raise HTTPException(status_code=413, detail="JD text too long")

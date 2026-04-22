@@ -1,9 +1,14 @@
-"""Upload validation: size + content-type + magic bytes.
+"""Upload validation: size + content-type + magic bytes + internal-structure check.
 
 Global rule: enforce max size and reject anything that isn't PDF or DOCX
-by content-type AND magic bytes.
+by content-type AND magic bytes. For DOCX we additionally verify the zip
+contains `word/document.xml` so that a JAR/EPUB/ODT renamed to `.docx`
+cannot slip through.
 """
 from __future__ import annotations
+
+import io
+import zipfile
 
 from fastapi import HTTPException, UploadFile
 
@@ -29,6 +34,18 @@ def _ext_of(filename: str) -> str:
     if name.endswith(".docx"):
         return "docx"
     return ""
+
+
+def _verify_docx_zip(data: bytes) -> bool:
+    """Confirm the zip bytes actually hold a Word document (not a JAR/ODT/EPUB)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            names = set(zf.namelist())
+    except zipfile.BadZipFile:
+        return False
+    return "word/document.xml" in names or "[Content_Types].xml" in names and any(
+        n.startswith("word/") for n in names
+    )
 
 
 def detect_and_validate(
@@ -58,20 +75,29 @@ def detect_and_validate(
         )
 
     # DOCX path — must be a zip AND be declared as docx (ext or content-type)
+    # AND the zip must actually contain Word's `word/` folder.
     if data.startswith(ZIP_MAGIC):
         declares_docx = (
             content_type
             == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         ) or (ext == "docx" and content_type in DOCX_CONTENT_TYPES)
-        if declares_docx:
-            return "docx"
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Zip file detected but not declared as a DOCX "
-                "(expected .docx extension and matching content-type)"
-            ),
-        )
+        if not declares_docx:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Zip file detected but not declared as a DOCX "
+                    "(expected .docx extension and matching content-type)"
+                ),
+            )
+        if not _verify_docx_zip(data):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Zip file is declared as a DOCX but does not contain a "
+                    "valid Word document (missing word/document.xml)"
+                ),
+            )
+        return "docx"
 
     raise HTTPException(
         status_code=400,
