@@ -1,0 +1,40 @@
+[Unit]
+Description=AgentApply FastAPI backend
+After=network.target
+
+[Service]
+Type=simple
+User=agentapply
+Group=agentapply
+WorkingDirectory=/srv/agentapply/backend
+EnvironmentFile=/srv/agentapply/.env
+# Venv created with:  python3 -m venv /srv/agentapply/backend/.venv
+ExecStart=/srv/agentapply/backend/.venv/bin/uvicorn app.main:app \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --workers 2 \
+  --proxy-headers \
+  --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/agentapply/backend
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictSUIDSGID=true
+
+# Do not log request bodies (they contain resume/JD content).
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

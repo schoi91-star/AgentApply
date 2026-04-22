@@ -1,0 +1,55 @@
+# AgentApply production Caddyfile.
+# Replace `agentapply.example.com` with your real subdomain.
+# This assumes:
+#   - Caddy is running on the VPS.
+#   - The backend is reachable at 127.0.0.1:8000 (see agentapply-backend.service).
+#   - The built frontend lives at /srv/agentapply/frontend/dist/.
+#   - Cloudflare Access is in front of this hostname (the auth gate).
+#
+# Cloudflare Access terminates auth at the edge and passes requests through to
+# Caddy, so Caddy itself does not need basic auth. Keep Cloudflare's IPs in
+# trusted_proxies if you ever need the real visitor IP:
+#   https://www.cloudflare.com/ips/
+
+agentapply.example.com {
+    encode zstd gzip
+
+    # API -> FastAPI / Uvicorn
+    @api path /api/*
+    handle @api {
+        reverse_proxy 127.0.0.1:8000 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Forwarded-Host  {host}
+        }
+    }
+
+    # Static SPA
+    handle {
+        root * /srv/agentapply/frontend/dist
+        encode zstd gzip
+        # Cache static assets aggressively; index.html is revalidated.
+        @assets path /assets/*
+        header @assets Cache-Control "public, max-age=31536000, immutable"
+        header Cache-Control "no-cache"
+        try_files {path} /index.html
+        file_server
+    }
+
+    # Baseline security headers. Cloudflare Access will add more (CF-Access-*).
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options         "DENY"
+        Referrer-Policy         "strict-origin-when-cross-origin"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        # Relax if you add external images/scripts later.
+        Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'"
+    }
+
+    log {
+        output file /var/log/caddy/agentapply.log {
+            roll_size 10MiB
+            roll_keep 5
+        }
+        format console
+    }
+}
