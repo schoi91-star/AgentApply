@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "schema_version": "1.0",
+    "created_at": "2026-04-22T00:00:00Z",
+    "updated_at": "2026-04-22T00:00:00Z",
+    "source_file": "sample_resume.pdf",
+    "parse_confidence": 0.92
+  },
+  "contact": {
+    "name": "Jane Doe",
+    "location": "Seoul, South Korea",
+    "email": "jane@example.com",
+    "phone": "+82-10-1234-5678",
+    "links": [
+      { "label": "github", "url": "https://github.com/janedoe" },
+      { "label": "linkedin", "url": "https://linkedin.com/in/janedoe" }
+    ]
+  },
+  "summary": {
+    "id": "summary_001",
+    "text": "ML engineer with 5 years shipping production LLM systems.",
+    "original_text": "ML engineer with 5 years shipping production LLM systems."
+  },
+  "education": [
+    {
+      "id": "edu_001",
+      "institution": "Seoul National University",
+      "degree": "B.S. Computer Science",
+      "dates": "2016-03 / 2020-02",
+      "status": "graduated",
+      "details": [
+        {
+          "id": "edu_001_d1",
+          "text": "GPA 3.8/4.3, thesis on retrieval-augmented generation.",
+          "original_text": "GPA 3.8/4.3, thesis on retrieval-augmented generation."
+        }
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "id": "exp_001",
+      "company": "Acme AI",
+      "role": "Senior ML Engineer",
+      "location": "Seoul, KR",
+      "dates": "2022-05 / present",
+      "context": "Led retrieval pipeline for document QA product serving 40k MAU.",
+      "bullets": [
+        {
+          "id": "exp_001_b1",
+          "text": "Cut retrieval latency 60% by replacing naive BM25 with hybrid dense+sparse index.",
+          "original_text": "Cut retrieval latency 60% by replacing naive BM25 with hybrid dense+sparse index.",
+          "tags": ["retrieval", "performance"],
+          "metrics": ["60% reduction"]
+        },
+        {
+          "id": "exp_001_b2",
+          "text": "Designed multi-agent evaluation harness used by 3 downstream teams.",
+          "original_text": "Designed multi-agent evaluation harness used by 3 downstream teams.",
+          "tags": ["multi_agent", "evaluation"],
+          "metrics": []
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_001",
+      "name": "AgentApply",
+      "tagline": "Multi-agent resume/JD matcher",
+      "dates": "2026-04 / present",
+      "links": [{ "label": "repo", "url": "https://github.com/example/agentapply" }],
+      "tech_stack": ["Python", "FastAPI", "React", "Claude API", "Supabase"],
+      "bullets": [
+        {
+          "id": "proj_001_b1",
+          "text": "Shipped 4-agent pipeline (parse, analyze, score, rewrite) with persisted decision history.",
+          "original_text": "Shipped 4-agent pipeline (parse, analyze, score, rewrite) with persisted decision history.",
+          "tags": ["multi_agent", "claude_api"],
+          "metrics": []
+        }
+      ]
+    }
+  ],
+  "skills": {
+    "primary": ["Python", "TypeScript", "SQL"],
+    "infrastructure": ["Docker", "Postgres", "Supabase", "DigitalOcean"],
+    "ai_ml": ["Claude API", "LangChain", "RAG", "Evaluation harnesses"],
+    "domain": ["Document QA", "Information retrieval"]
+  },
+  "certifications": []
+}
