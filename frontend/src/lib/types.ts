@@ -124,6 +124,25 @@ export type JDSummary = {
   created_at: string | null;
 };
 
+export type DimensionScore = {
+  key: string;
+  label: string;
+  max_points: number;
+  raw_score: number;
+  weighted_score: number;
+  justification: string;
+  contributing_bullet_ids: string[];
+};
+
+export type MatchRecord = {
+  id: string;
+  resume_id: string;
+  jd_id: string;
+  score: number;
+  dimensions: DimensionScore[];
+  created_at: string | null;
+};
+
 export const LAST_RESUME_KEY = "agentapply:last_resume_id";
 export const LAST_JD_KEY = "agentapply:last_jd_id";
 export const LAST_MATCH_KEY = "agentapply:last_match_id";
