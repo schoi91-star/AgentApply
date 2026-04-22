@@ -105,7 +105,10 @@ After each feature is built, Claude Code performs a self-review covering:
 - **LLM**: Anthropic Claude (Sonnet 4.6 default; Opus 4.7 for polishing;
   Haiku 4.5 for lightweight parsing)
 - **Document parsing**: pdfplumber or PyMuPDF for PDF; python-docx for DOCX
-- **Document generation**: python-docx for DOCX; weasyprint or pdfkit for PDF
+- **Document generation**: python-docx for DOCX; reportlab for PDF
+  (switched from weasyprint to avoid the Windows GTK3 dependency;
+  reportlab is pure-Python and works out of the box on all three
+  platforms)
 - **Diff rendering (frontend)**: react-diff-viewer or equivalent
 - **Deployment (later)**: DigitalOcean VPS + Caddy + systemd + Cloudflare Access
 

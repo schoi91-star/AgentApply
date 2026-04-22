@@ -1,0 +1,102 @@
+// Types mirrored from backend/app/schemas. Keep loose; backend is the source of truth.
+
+export type Link = { label: string; url: string };
+
+export type Contact = {
+  name: string;
+  location?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  links: Link[];
+};
+
+export type TextBlock = {
+  id: string;
+  text: string;
+  original_text: string;
+};
+
+export type Bullet = TextBlock & {
+  tags: string[];
+  metrics: string[];
+};
+
+export type Experience = {
+  id: string;
+  company: string;
+  role: string;
+  location?: string | null;
+  dates?: string | null;
+  context?: string | null;
+  bullets: Bullet[];
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  tagline?: string | null;
+  dates?: string | null;
+  links: Link[];
+  bullets: Bullet[];
+  tech_stack: string[];
+};
+
+export type Education = {
+  id: string;
+  institution: string;
+  degree?: string | null;
+  dates?: string | null;
+  status?: string | null;
+  details: TextBlock[];
+};
+
+export type Skills = {
+  primary: string[];
+  infrastructure: string[];
+  ai_ml: string[];
+  domain: string[];
+};
+
+export type Certification = {
+  id: string;
+  name: string;
+  issuer?: string | null;
+  date?: string | null;
+};
+
+export type ResumeMetadata = {
+  schema_version: string;
+  created_at?: string | null;
+  updated_at?: string | null;
+  source_file?: string | null;
+  parse_confidence?: number | null;
+};
+
+export type Resume = {
+  metadata: ResumeMetadata;
+  contact: Contact;
+  summary?: TextBlock | null;
+  education: Education[];
+  experience: Experience[];
+  projects: Project[];
+  skills: Skills;
+  certifications: Certification[];
+};
+
+export type ResumeRecord = {
+  id: string;
+  source_file: string | null;
+  resume: Resume;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type ResumeSummary = {
+  id: string;
+  source_file: string | null;
+  name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export const LAST_RESUME_KEY = "agentapply:last_resume_id";
