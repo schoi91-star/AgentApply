@@ -99,4 +99,31 @@ export type ResumeSummary = {
   updated_at: string | null;
 };
 
+export type JDStructured = {
+  company_name: string | null;
+  role_title: string | null;
+  seniority_level: string | null;
+  required_skills: string[];
+  preferred_skills: string[];
+  responsibilities: string[];
+  domain_tags: string[];
+  keywords_for_ats: string[];
+};
+
+export type JDRecord = {
+  id: string;
+  raw_text: string;
+  structured: JDStructured;
+  created_at: string | null;
+};
+
+export type JDSummary = {
+  id: string;
+  role_title: string | null;
+  company_name: string | null;
+  created_at: string | null;
+};
+
 export const LAST_RESUME_KEY = "agentapply:last_resume_id";
+export const LAST_JD_KEY = "agentapply:last_jd_id";
+export const LAST_MATCH_KEY = "agentapply:last_match_id";
