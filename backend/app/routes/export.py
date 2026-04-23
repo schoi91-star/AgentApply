@@ -9,7 +9,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
-from app.db import require_db
+from app import db
 from app.schemas.resume import Resume
 from app.schemas.rewrite import RewriteRecord
 from app.services.docx_export import render_resume_to_docx
@@ -51,30 +51,24 @@ def _disposition(raw_name: str, *, ext: str) -> str:
 
 
 def _load_assembled(body: ExportBody) -> tuple[Resume, str]:
-    db = require_db()
+    db.require_db()
 
-    r_res = db.table("resumes").select("json").eq("id", body.resume_id).limit(1).execute()
-    if not r_res.data:
+    resume_data = db.get_resume_json(body.resume_id)
+    if resume_data is None:
         raise HTTPException(status_code=404, detail="Resume not found")
-    resume = Resume.model_validate(r_res.data[0]["json"])
+    resume = Resume.model_validate(resume_data)
 
-    m_res = db.table("matches").select("id, resume_id").eq("id", body.match_id).limit(1).execute()
-    if not m_res.data:
+    match_row = db.get_match_row(body.match_id)
+    if not match_row:
         raise HTTPException(status_code=404, detail="Match not found")
-    if str(m_res.data[0]["resume_id"]) != body.resume_id:
+    if str(match_row["resume_id"]) != body.resume_id:
         raise HTTPException(
             status_code=400,
             detail="Match does not belong to the provided resume",
         )
 
-    rw_res = (
-        db.table("rewrites")
-        .select("*")
-        .eq("match_id", body.match_id)
-        .in_("status", ["accepted", "edited"])
-        .execute()
-    )
-    rewrites = [RewriteRecord.model_validate(r) for r in (rw_res.data or [])]
+    final_rows = db.list_final_rewrites(body.match_id)
+    rewrites = [RewriteRecord.model_validate(r) for r in final_rows]
     apply_accepted_rewrites(resume, rewrites)
     name = resume.contact.name or "resume"
     log.info(
@@ -120,17 +114,8 @@ class PreviewResponse(BaseModel):
 @router.post("/preview", response_model=PreviewResponse)
 def preview(body: ExportBody) -> PreviewResponse:
     resume, _ = _load_assembled(body)
-    db = require_db()
-    rw_res = (
-        db.table("rewrites")
-        .select("id")
-        .eq("match_id", body.match_id)
-        .in_("status", ["accepted", "edited"])
-        .execute()
-    )
-    return PreviewResponse(
-        resume=resume, applied_rewrite_count=len(rw_res.data or [])
-    )
+    final_rows = db.list_final_rewrites(body.match_id)
+    return PreviewResponse(resume=resume, applied_rewrite_count=len(final_rows))
 
 
 # Export from the frontend uses POST (JSON body, returns a file). Some browsers

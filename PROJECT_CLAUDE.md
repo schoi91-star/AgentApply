@@ -101,7 +101,11 @@ After each feature is built, Claude Code performs a self-review covering:
 
 - **Backend**: Python, FastAPI
 - **Frontend**: React, Tailwind CSS
-- **Database**: Supabase (PostgreSQL)
+- **Database**: SQLite (single local file at `data/agentapply.db`, schema
+  auto-created on first run, WAL journaling, FK enforced). Chosen over
+  Supabase because this is a single-user local tool — removing the hosted
+  Postgres dependency eliminates the account + API key + manual SQL-editor
+  migration step.
 - **LLM**: Anthropic Claude (Sonnet 4.6 default; Opus 4.7 for polishing;
   Haiku 4.5 for lightweight parsing)
 - **Document parsing**: pdfplumber or PyMuPDF for PDF; python-docx for DOCX
@@ -144,10 +148,10 @@ Each bullet carries optional `tags[]` (e.g., "multi_agent", "claude_api") and
 Stages are logical groupings, not time-boxed. Move to the next stage only when
 the current one is working end-to-end and has passed a review.
 
-1. **Foundation** — project structure, FastAPI base, Supabase schema,
+1. **Foundation** — project structure, FastAPI base, SQLite schema,
    React base, env handling, gitignore
 2. **Resume Parser** — upload UI, PDF/DOCX text extraction, LLM → JSON
-   conversion, validation UI, Supabase persistence
+   conversion, validation UI, SQLite persistence
 3. **JD Analyzer** — JD text input UI, LLM → structured requirements,
    persistence
 4. **Match Scorer** — 5-dimension rubric scoring, results card UI
@@ -162,7 +166,7 @@ the current one is working end-to-end and has passed a review.
 ## Security baseline
 
 - `.env` is in `.gitignore` from day one and never committed
-- API keys (Anthropic, Supabase) only in `.env`, never in code
+- API keys (Anthropic) only in `.env`, never in code
 - Resume data and JDs are user-owned and not shared
 - No logging of API keys or full resume contents
 - Uploaded files validated for type and size before parsing

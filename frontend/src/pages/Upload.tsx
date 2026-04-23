@@ -46,18 +46,18 @@ export default function Upload() {
     <div className="space-y-6">
       <section>
         <h1 className="text-2xl font-semibold">Upload resume</h1>
-        <p className="mt-1 text-slate-600 text-sm">
+        <p className="mt-1 text-slate-300 text-sm">
           Upload a PDF or DOCX resume. The parser extracts text and asks Claude
           to produce structured JSON. You can edit the JSON before saving.
         </p>
       </section>
 
       {loading && !record && (
-        <div className="text-sm text-slate-500">Loading previous resume…</div>
+        <div className="text-sm text-slate-400">Loading previous resume…</div>
       )}
 
       {error && (
-        <div className="rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3">
+        <div className="rounded-md bg-rose-950/40 border border-rose-800 text-rose-300 text-sm p-3">
           {error}
         </div>
       )}
@@ -67,12 +67,12 @@ export default function Upload() {
       {record && (
         <>
           <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-300">
               Review the parsed JSON below. Fix anything the parser got wrong,
               then Save.
             </p>
             <button
-              className="text-xs text-slate-500 underline"
+              className="text-xs text-slate-400 underline"
               onClick={handleClear}
             >
               forget this resume

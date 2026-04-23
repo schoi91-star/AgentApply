@@ -13,7 +13,7 @@ function NavTab({ to, label }: { to: string; label: string }) {
         `px-3 py-2 rounded-md text-sm font-medium transition-colors ${
           isActive
             ? "bg-brand-500 text-white"
-            : "text-slate-600 hover:bg-slate-200"
+            : "text-slate-300 hover:bg-slate-700"
         }`
       }
     >
@@ -25,7 +25,7 @@ function NavTab({ to, label }: { to: string; label: string }) {
 export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b bg-white">
+      <header className="border-b bg-slate-800">
         <div className="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded bg-brand-500" />
@@ -47,8 +47,8 @@ export default function App() {
           <Route path="/review" element={<Review />} />
         </Routes>
       </main>
-      <footer className="border-t bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-3 text-xs text-slate-500">
+      <footer className="border-t bg-slate-800">
+        <div className="mx-auto max-w-5xl px-4 py-3 text-xs text-slate-400">
           AgentApply v0.1 — local development
         </div>
       </footer>

@@ -10,7 +10,7 @@ type Props = {
 function confidenceBadge(conf: number | null | undefined) {
   if (conf == null) {
     return (
-      <span className="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+      <span className="text-xs text-slate-400 bg-slate-700 px-2 py-0.5 rounded">
         confidence: unknown
       </span>
     );
@@ -18,10 +18,10 @@ function confidenceBadge(conf: number | null | undefined) {
   const pct = Math.round(conf * 100);
   const color =
     pct >= 85
-      ? "bg-emerald-100 text-emerald-700"
+      ? "bg-emerald-900/50 text-emerald-300"
       : pct >= 70
-        ? "bg-amber-100 text-amber-700"
-        : "bg-rose-100 text-rose-700";
+        ? "bg-amber-900/50 text-amber-300"
+        : "bg-rose-900/50 text-rose-300";
   return (
     <span className={`text-xs px-2 py-0.5 rounded ${color}`}>
       parse confidence: {pct}%
@@ -80,13 +80,13 @@ export default function ResumeEditor({ record, onSaved }: Props) {
   }
 
   return (
-    <section className="rounded-lg border bg-white p-4 space-y-3">
+    <section className="rounded-lg border bg-slate-800 p-4 space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-semibold">Parsed resume</h2>
-          <p className="text-xs text-slate-500 font-mono mt-0.5">id: {record.id}</p>
+          <p className="text-xs text-slate-400 font-mono mt-0.5">id: {record.id}</p>
           {record.source_file && (
-            <p className="text-xs text-slate-500 font-mono">
+            <p className="text-xs text-slate-400 font-mono">
               source: {record.source_file}
             </p>
           )}
@@ -97,7 +97,7 @@ export default function ResumeEditor({ record, onSaved }: Props) {
       </div>
 
       <textarea
-        className="w-full h-[460px] font-mono text-xs p-3 rounded border bg-slate-50 resize-y"
+        className="w-full h-[460px] font-mono text-xs p-3 rounded border bg-slate-900 resize-y"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         spellCheck={false}
@@ -118,14 +118,14 @@ export default function ResumeEditor({ record, onSaved }: Props) {
         >
           Revert
         </button>
-        {dirty && <span className="text-xs text-amber-600">unsaved changes</span>}
+        {dirty && <span className="text-xs text-amber-300">unsaved changes</span>}
         {message && !dirty && (
-          <span className="text-xs text-emerald-600">{message}</span>
+          <span className="text-xs text-emerald-300">{message}</span>
         )}
       </div>
 
       {error && (
-        <div className="rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3 whitespace-pre-wrap">
+        <div className="rounded-md bg-rose-950/40 border border-rose-800 text-rose-300 text-sm p-3 whitespace-pre-wrap">
           {error}
         </div>
       )}

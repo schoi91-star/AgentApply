@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Project root = two levels up from this file: backend/app/config.py -> repo root.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _ENV_FILE = _REPO_ROOT / ".env"
+_DEFAULT_SQLITE_PATH = _REPO_ROOT / "data" / "agentapply.db"
 
 
 class Settings(BaseSettings):
@@ -27,8 +28,8 @@ class Settings(BaseSettings):
     claude_model_heavy: str = "claude-opus-4-7"
     claude_model_light: str = "claude-haiku-4-5"
 
-    supabase_url: str = Field(default="")
-    supabase_key: str = Field(default="")
+    # Filesystem path to the SQLite database file. Created on first use.
+    sqlite_path: str = Field(default=str(_DEFAULT_SQLITE_PATH))
 
     backend_host: str = "127.0.0.1"
     backend_port: int = 8000
@@ -54,13 +55,11 @@ class Settings(BaseSettings):
         )
 
     @property
-    def has_supabase(self) -> bool:
-        return (
-            bool(self.supabase_url)
-            and bool(self.supabase_key)
-            and "REPLACE_ME" not in self.supabase_url
-            and "REPLACE_ME" not in self.supabase_key
-        )
+    def has_db(self) -> bool:
+        # SQLite is always available; this flag stays in the health payload for
+        # parity with the old schema but has no failure mode short of a
+        # filesystem permission error (surfaced at first query).
+        return bool(self.sqlite_path)
 
 
 @lru_cache(maxsize=1)

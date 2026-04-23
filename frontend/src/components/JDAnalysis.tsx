@@ -5,10 +5,10 @@ function Chips({ items, tone = "slate" }: { items: string[]; tone?: "slate" | "b
     return <div className="text-xs text-slate-400 italic">(none)</div>;
   const base =
     tone === "brand"
-      ? "bg-brand-50 text-brand-700 border-brand-200"
+      ? "bg-brand-500/10 text-brand-400 border-brand-700"
       : tone === "amber"
-        ? "bg-amber-50 text-amber-700 border-amber-200"
-        : "bg-slate-100 text-slate-700 border-slate-200";
+        ? "bg-amber-950/30 text-amber-300 border-amber-800"
+        : "bg-slate-700 text-slate-200 border-slate-700";
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((t, i) => (
@@ -26,7 +26,7 @@ function Chips({ items, tone = "slate" }: { items: string[]; tone?: "slate" | "b
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
         {title}
       </h3>
       {children}
@@ -37,19 +37,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function JDAnalysis({ record }: { record: JDRecord }) {
   const s = record.structured;
   return (
-    <section className="rounded-lg border bg-white p-4 space-y-4">
+    <section className="rounded-lg border bg-slate-800 p-4 space-y-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="font-semibold">
             {s.role_title || "Untitled role"}
             {s.company_name && (
-              <span className="text-slate-500 font-normal"> · {s.company_name}</span>
+              <span className="text-slate-400 font-normal"> · {s.company_name}</span>
             )}
           </h2>
-          <p className="text-xs text-slate-500 font-mono mt-0.5">id: {record.id}</p>
+          <p className="text-xs text-slate-400 font-mono mt-0.5">id: {record.id}</p>
         </div>
         {s.seniority_level && (
-          <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+          <span className="text-xs bg-slate-700 text-slate-200 px-2 py-0.5 rounded">
             seniority: {s.seniority_level}
           </span>
         )}

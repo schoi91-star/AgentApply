@@ -10,6 +10,35 @@ export class ApiError extends Error {
   }
 }
 
+// FastAPI wraps errors in {detail: string} for HTTPException, but in
+// {detail: [{loc, msg, type}, ...]} for request-validation (422) failures.
+// String()-ing the array yields "[object Object]" in the UI, which is useless.
+// Walk both shapes and a couple of common alternatives so the user sees
+// something readable.
+function extractErrorMessage(body: unknown): string | null {
+  if (!body || typeof body !== "object") {
+    return typeof body === "string" && body.length > 0 ? body : null;
+  }
+  const detail = (body as { detail?: unknown }).detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (!item || typeof item !== "object") return null;
+        const r = item as { msg?: unknown; loc?: unknown };
+        const loc = Array.isArray(r.loc) ? r.loc.join(".") : undefined;
+        const msg = typeof r.msg === "string" ? r.msg : undefined;
+        if (loc && msg) return `${loc}: ${msg}`;
+        return msg ?? null;
+      })
+      .filter(Boolean) as string[];
+    if (parts.length) return parts.join("; ");
+  }
+  const message = (body as { message?: unknown }).message;
+  if (typeof message === "string") return message;
+  return null;
+}
+
 async function request<T>(
   path: string,
   init: RequestInit = {}
@@ -28,10 +57,7 @@ async function request<T>(
   const isJson = contentType.includes("application/json");
   const body = isJson ? await res.json().catch(() => null) : await res.text();
   if (!res.ok) {
-    const msg =
-      (isJson && body && typeof body === "object" && "detail" in body
-        ? String((body as { detail: unknown }).detail)
-        : null) || `Request failed: ${res.status}`;
+    const msg = extractErrorMessage(body) || `Request failed: ${res.status}`;
     throw new ApiError(res.status, msg, body);
   }
   return body as T;
@@ -102,5 +128,5 @@ export const api = {
 export type HealthResponse = {
   status: string;
   anthropic_configured: boolean;
-  supabase_configured: boolean;
+  db_configured: boolean;
 };

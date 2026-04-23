@@ -42,6 +42,13 @@ backend/generated/
 *.pdf.tmp
 *.docx.tmp
 
+# SQLite data
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
 # Logs
 *.log
 logs/

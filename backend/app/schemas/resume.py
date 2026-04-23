@@ -10,11 +10,22 @@ fills them in server-side so IDs are deterministic and auditable.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 SCHEMA_VERSION = "1.0"
+
+
+# The parser prompt asks the LLM to use null for missing strings, but several
+# structural fields (role, company, institution, ...) are typed as required
+# strings with "" default. If the LLM still emits null for one of those, coerce
+# it rather than fail the whole resume parse.
+def _none_to_empty(v: object) -> object:
+    return "" if v is None else v
+
+
+NullableStr = Annotated[str, BeforeValidator(_none_to_empty)]
 
 
 class _Base(BaseModel):
@@ -28,7 +39,7 @@ class Link(_Base):
 
 
 class Contact(_Base):
-    name: str = ""
+    name: NullableStr = ""
     location: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
@@ -49,7 +60,7 @@ class EducationDetail(_Base):
 
 class Education(_Base):
     id: str = ""
-    institution: str = ""
+    institution: NullableStr = ""
     degree: Optional[str] = None
     dates: Optional[str] = None
     status: Optional[str] = None
@@ -66,8 +77,8 @@ class Bullet(_Base):
 
 class Experience(_Base):
     id: str = ""
-    company: str = ""
-    role: str = ""
+    company: NullableStr = ""
+    role: NullableStr = ""
     location: Optional[str] = None
     dates: Optional[str] = None
     context: Optional[str] = None
@@ -76,7 +87,7 @@ class Experience(_Base):
 
 class Project(_Base):
     id: str = ""
-    name: str = ""
+    name: NullableStr = ""
     tagline: Optional[str] = None
     dates: Optional[str] = None
     links: List[Link] = Field(default_factory=list)

@@ -111,18 +111,18 @@ export default function JobMatch() {
     <div className="space-y-6">
       <section>
         <h1 className="text-2xl font-semibold">Match</h1>
-        <p className="mt-1 text-slate-600 text-sm">
+        <p className="mt-1 text-slate-300 text-sm">
           Paste a job description, score how well your resume fits, and proceed
           to rewrite suggestions.
         </p>
       </section>
 
-      <section className="rounded-lg border bg-white p-4">
+      <section className="rounded-lg border bg-slate-800 p-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="font-semibold text-sm">Resume</h2>
             {!resume && (
-              <p className="text-sm text-slate-600 mt-1">
+              <p className="text-sm text-slate-300 mt-1">
                 No resume yet.{" "}
                 <Link to="/upload" className="text-brand-600 underline">
                   Upload one first
@@ -136,7 +136,7 @@ export default function JobMatch() {
                   {resume.resume.contact.name || "(unnamed)"}
                 </span>
                 {resume.source_file && (
-                  <span className="text-slate-500">
+                  <span className="text-slate-400">
                     {" "}
                     · {resume.source_file}
                   </span>
@@ -145,7 +145,7 @@ export default function JobMatch() {
             )}
           </div>
           {resume && (
-            <Link to="/upload" className="text-xs text-slate-500 underline">
+            <Link to="/upload" className="text-xs text-slate-400 underline">
               change
             </Link>
           )}
@@ -157,7 +157,7 @@ export default function JobMatch() {
         <>
           <div className="flex justify-end">
             <button
-              className="text-xs text-slate-500 underline"
+              className="text-xs text-slate-400 underline"
               onClick={replaceJD}
             >
               paste a different JD
@@ -168,10 +168,10 @@ export default function JobMatch() {
       )}
 
       {resume && jd && !match && (
-        <section className="rounded-lg border bg-white p-4 flex items-center justify-between">
+        <section className="rounded-lg border bg-slate-800 p-4 flex items-center justify-between">
           <div>
             <h2 className="font-semibold text-sm">Score this match</h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-400 mt-1">
               Claude will score your resume against this JD on five dimensions.
             </p>
           </div>
@@ -186,7 +186,7 @@ export default function JobMatch() {
       )}
 
       {scoreError && (
-        <div className="rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3">
+        <div className="rounded-md bg-rose-950/40 border border-rose-800 text-rose-300 text-sm p-3">
           {scoreError}
         </div>
       )}
@@ -194,17 +194,17 @@ export default function JobMatch() {
       {match && (
         <>
           <MatchScoreCard record={match} />
-          <section className="rounded-lg border bg-white p-4 flex items-center justify-between">
+          <section className="rounded-lg border bg-slate-800 p-4 flex items-center justify-between">
             <div>
               <h2 className="font-semibold text-sm">Generate rewrites</h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-400 mt-1">
                 Ask Claude for bullet-level rewrite suggestions targeting the
                 weak dimensions.
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
-                className="text-xs text-slate-500 underline"
+                className="text-xs text-slate-400 underline"
                 onClick={runScore}
                 disabled={scoring}
               >

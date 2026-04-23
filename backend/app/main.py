@@ -55,7 +55,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "anthropic_configured": settings.has_anthropic,
-        "supabase_configured": settings.has_supabase,
+        "db_configured": settings.has_db,
     }
 
 

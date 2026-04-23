@@ -4,13 +4,13 @@
 # UploadFile parameter trips over string-form annotations. Eager evaluation
 # keeps FastAPI's `get_type_hints` happy.
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ValidationError
+from app import db
 from app.agents.resume_parser import parse_resume_text
 from app.config import get_settings
-from app.db import require_db
 from app.rate_limit import limiter
 from app.schemas.resume import Resume, refresh_updated_at
 from app.services.docx_parser import extract_text_from_docx
@@ -20,8 +20,6 @@ from app.services.pdf_parser import extract_text_from_pdf
 
 router = APIRouter()
 log = logging.getLogger(__name__)
-
-_TABLE = "resumes"
 
 # Cap extracted text sent to the LLM. A 5 MB text-heavy PDF can produce
 # hundreds of thousands of characters, which would blow out the context
@@ -113,25 +111,21 @@ async def upload_resume(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
-    db = require_db()
-    payload = {
-        "json": resume.model_dump(mode="json"),
-        "source_file": file.filename,
-    }
-    res = db.table(_TABLE).insert(payload).execute()
-    if not res.data:
-        raise HTTPException(status_code=500, detail="Failed to persist resume")
-
-    return _row_to_record(res.data[0])
+    db.require_db()
+    row = db.insert_resume(
+        json_data=resume.model_dump(mode="json"),
+        source_file=file.filename,
+    )
+    return _row_to_record(row)
 
 
 @router.get("/{resume_id}", response_model=ResumeRecord)
 def get_resume(resume_id: str) -> ResumeRecord:
-    db = require_db()
-    res = db.table(_TABLE).select("*").eq("id", resume_id).limit(1).execute()
-    if not res.data:
+    db.require_db()
+    row = db.get_resume_row(resume_id)
+    if not row:
         raise HTTPException(status_code=404, detail="Resume not found")
-    return _row_to_record(res.data[0])
+    return _row_to_record(row)
 
 
 @router.patch("/{resume_id}", response_model=ResumeRecord)
@@ -142,17 +136,11 @@ def patch_resume(resume_id: str, body: ResumePatchBody) -> ResumeRecord:
         raise HTTPException(status_code=400, detail=e.errors()) from e
 
     refresh_updated_at(resume)
-    db = require_db()
-    payload = {"json": resume.model_dump(mode="json")}
-    res = (
-        db.table(_TABLE)
-        .update(payload)
-        .eq("id", resume_id)
-        .execute()
-    )
-    if not res.data:
+    db.require_db()
+    row = db.update_resume_json(resume_id, resume.model_dump(mode="json"))
+    if not row:
         raise HTTPException(status_code=404, detail="Resume not found")
-    return _row_to_record(res.data[0])
+    return _row_to_record(row)
 
 
 class ResumeSummary(BaseModel):
@@ -165,28 +153,19 @@ class ResumeSummary(BaseModel):
 
 @router.get("", response_model=list[ResumeSummary])
 def list_resumes() -> list[ResumeSummary]:
-    """Recent resumes for the picker. Uses a PostgREST jsonb alias so we don't
-    fetch the full resume document just to read `contact.name`.
+    """Recent resumes for the picker. Pulls only the columns the list view
+    needs plus `contact.name` extracted from the JSON document via
+    SQLite's json_extract — avoids loading the full resume payload.
     """
-    db = require_db()
-    res = (
-        db.table(_TABLE)
-        .select(
-            "id, source_file, created_at, updated_at, name:json->contact->>name"
+    db.require_db()
+    rows = db.list_resume_summaries(limit=50)
+    return [
+        ResumeSummary(
+            id=str(r["id"]),
+            source_file=r.get("source_file"),
+            name=r.get("name"),
+            created_at=r.get("created_at"),
+            updated_at=r.get("updated_at"),
         )
-        .order("created_at", desc=True)
-        .limit(50)
-        .execute()
-    )
-    out: list[ResumeSummary] = []
-    for row in res.data or []:
-        out.append(
-            ResumeSummary(
-                id=str(row["id"]),
-                source_file=row.get("source_file"),
-                name=row.get("name"),
-                created_at=row.get("created_at"),
-                updated_at=row.get("updated_at"),
-            )
-        )
-    return out
+        for r in rows
+    ]

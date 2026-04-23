@@ -37,15 +37,15 @@ export default function JDInput({ onAnalyzed, initialText = "" }: Props) {
   }
 
   return (
-    <section className="rounded-lg border bg-white p-4 space-y-3">
+    <section className="rounded-lg border bg-slate-800 p-4 space-y-3">
       <div className="flex items-baseline justify-between">
         <h2 className="font-semibold">Job description</h2>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-slate-400">
           {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
         </span>
       </div>
       <textarea
-        className="w-full h-[260px] p-3 rounded border bg-slate-50 text-sm resize-y"
+        className="w-full h-[260px] p-3 rounded border bg-slate-900 text-sm resize-y"
         placeholder="Paste the full job description here. No URLs — paste the text itself."
         value={text}
         onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))}
@@ -60,13 +60,13 @@ export default function JDInput({ onAnalyzed, initialText = "" }: Props) {
           {busy ? "Analyzing…" : "Analyze"}
         </button>
         {busy && (
-          <span className="text-xs text-slate-600">
+          <span className="text-xs text-slate-300">
             Asking Claude to extract requirements. 3–10 seconds.
           </span>
         )}
       </div>
       {error && (
-        <div className="rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3">
+        <div className="rounded-md bg-rose-950/40 border border-rose-800 text-rose-300 text-sm p-3">
           {error}
         </div>
       )}

@@ -45,7 +45,7 @@ export default function ResumeUpload({ onUploaded }: Props) {
     <div>
       <div
         className={`rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
-          dragOver ? "border-brand-500 bg-brand-50" : "border-slate-300 bg-white"
+          dragOver ? "border-brand-500 bg-brand-500/10" : "border-slate-600 bg-slate-800"
         } ${busy ? "opacity-60 pointer-events-none" : ""}`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -59,10 +59,10 @@ export default function ResumeUpload({ onUploaded }: Props) {
           if (f) void handleFile(f);
         }}
       >
-        <p className="text-slate-700 font-medium">
+        <p className="text-slate-200 font-medium">
           Drop your resume here, or click to browse.
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-400">
           PDF or DOCX, up to {MAX_MB} MB.
         </p>
         <button
@@ -86,12 +86,12 @@ export default function ResumeUpload({ onUploaded }: Props) {
         />
       </div>
       {error && (
-        <div className="mt-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3">
+        <div className="mt-3 rounded-md bg-rose-950/40 border border-rose-800 text-rose-300 text-sm p-3">
           {error}
         </div>
       )}
       {busy && (
-        <div className="mt-3 text-sm text-slate-600">
+        <div className="mt-3 text-sm text-slate-300">
           Extracting text and asking Claude for structured JSON. This usually takes
           5–20 seconds.
         </div>

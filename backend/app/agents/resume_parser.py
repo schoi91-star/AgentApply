@@ -66,7 +66,10 @@ into a JSON document matching this schema exactly:
 Rules:
 - Preserve the resume's original phrasing in every text field. DO NOT paraphrase
   or add content that is not in the source.
-- If a field is missing or unclear, set it to null (for strings) or [] (for lists).
+- Match the field type in the schema above:
+  - `string` (required): use empty string "" if missing. Do NOT use null here.
+  - `string|null` (optional): use null if missing.
+  - lists: use [] if missing.
   Do not fabricate.
 - `metrics` should contain quantitative phrases you actually see ("60% reduction",
   "$2M ARR", "10k MAU"). Leave empty if none.

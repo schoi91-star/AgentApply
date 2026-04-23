@@ -1,14 +1,16 @@
 """Rewrite generation + per-suggestion decision routes."""
-from __future__ import annotations
-
+# Intentionally NOT using `from __future__ import annotations`:
+# slowapi's @limiter.limit wraps the handler and, combined with FastAPI's
+# dependency analysis, trips over string-form annotations — it ends up
+# treating the Pydantic body model as a query parameter and returns 422.
 import logging
 from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app import db
 from app.agents.rewrite import generate_rewrites
-from app.db import require_db
 from app.rate_limit import limiter
 from app.schemas.jd import JDStructured
 from app.schemas.match import DimensionScore
@@ -22,8 +24,6 @@ from app.schemas.rewrite import (
 
 router = APIRouter()
 log = logging.getLogger(__name__)
-
-_TABLE = "rewrites"
 
 
 def _row_to_record(row: dict[str, Any]) -> RewriteRecord:
@@ -58,43 +58,30 @@ def _flatten_bullet_text(resume: Resume) -> dict[str, str]:
 @router.post("/generate", response_model=RewriteGenerateResponse)
 @limiter.limit("4/minute")
 def generate(request: Request, body: RewriteGenerateBody) -> RewriteGenerateResponse:
-    db = require_db()
+    db.require_db()
 
-    m_res = db.table("matches").select("*").eq("id", body.match_id).limit(1).execute()
-    if not m_res.data:
+    match_row = db.get_match_row(body.match_id)
+    if not match_row:
         raise HTTPException(status_code=404, detail="Match not found")
-    match_row = m_res.data[0]
 
-    r_res = (
-        db.table("resumes")
-        .select("json")
-        .eq("id", match_row["resume_id"])
-        .limit(1)
-        .execute()
-    )
-    if not r_res.data:
+    resume_data = db.get_resume_json(match_row["resume_id"])
+    if resume_data is None:
         raise HTTPException(status_code=404, detail="Resume not found")
-    resume = Resume.model_validate(r_res.data[0]["json"])
+    resume = Resume.model_validate(resume_data)
 
-    j_res = (
-        db.table("jds")
-        .select("structured")
-        .eq("id", match_row["jd_id"])
-        .limit(1)
-        .execute()
-    )
-    if not j_res.data:
+    jd_data = db.get_jd_structured(match_row["jd_id"])
+    if jd_data is None:
         raise HTTPException(status_code=404, detail="JD not found")
-    jd = JDStructured.model_validate(j_res.data[0]["structured"])
+    jd = JDStructured.model_validate(jd_data)
 
-    dimensions = [DimensionScore.model_validate(d) for d in (match_row.get("dimensions") or [])]
+    dimensions = [
+        DimensionScore.model_validate(d) for d in (match_row.get("dimensions") or [])
+    ]
 
     # If the user regenerates, delete the previous pending rewrites for this
     # match so we don't pile up duplicates. Decided rewrites (accepted /
     # rejected / edited) are preserved as history.
-    db.table(_TABLE).delete().eq("match_id", body.match_id).eq(
-        "status", "pending"
-    ).execute()
+    db.delete_pending_rewrites(body.match_id)
 
     suggestions = generate_rewrites(resume, jd, dimensions)
     if not suggestions:
@@ -115,30 +102,20 @@ def generate(request: Request, body: RewriteGenerateBody) -> RewriteGenerateResp
         }
         for s in suggestions
     ]
-    res = db.table(_TABLE).insert(payload).execute()
-    if not res.data:
-        raise HTTPException(status_code=500, detail="Failed to persist rewrites")
-
-    records = [_row_to_record(r) for r in res.data]
-    return RewriteGenerateResponse(rewrites=records)
+    rows = db.insert_rewrites(payload)
+    return RewriteGenerateResponse(rewrites=[_row_to_record(r) for r in rows])
 
 
 @router.get("/by-match/{match_id}", response_model=list[RewriteRecord])
 def list_by_match(match_id: str) -> list[RewriteRecord]:
-    db = require_db()
-    res = (
-        db.table(_TABLE)
-        .select("*")
-        .eq("match_id", match_id)
-        .order("created_at", desc=False)
-        .execute()
-    )
-    return [_row_to_record(r) for r in (res.data or [])]
+    db.require_db()
+    rows = db.list_rewrites_by_match(match_id)
+    return [_row_to_record(r) for r in rows]
 
 
 @router.patch("/{rewrite_id}", response_model=RewriteRecord)
 def patch_rewrite(rewrite_id: str, body: RewritePatchBody) -> RewriteRecord:
-    db = require_db()
+    db.require_db()
 
     update: dict[str, Any] = {"status": body.status}
     if body.status == "edited":
@@ -150,16 +127,10 @@ def patch_rewrite(rewrite_id: str, body: RewritePatchBody) -> RewriteRecord:
     elif body.status == "accepted":
         # Accept copies the suggestion into final_text so export has a single
         # source of truth regardless of status.
-        row = (
-            db.table(_TABLE)
-            .select("suggested_text")
-            .eq("id", rewrite_id)
-            .limit(1)
-            .execute()
-        )
-        if not row.data:
+        existing = db.get_rewrite_row(rewrite_id)
+        if not existing:
             raise HTTPException(status_code=404, detail="Rewrite not found")
-        update["final_text"] = row.data[0]["suggested_text"]
+        update["final_text"] = existing.get("suggested_text")
     elif body.status == "rejected":
         update["final_text"] = None
     elif body.status == "pending":
@@ -169,7 +140,7 @@ def patch_rewrite(rewrite_id: str, body: RewritePatchBody) -> RewriteRecord:
     if body.status != "pending":
         update["decided_at"] = datetime.now(tz=timezone.utc).isoformat()
 
-    res = db.table(_TABLE).update(update).eq("id", rewrite_id).execute()
-    if not res.data:
+    row = db.update_rewrite(rewrite_id, update)
+    if not row:
         raise HTTPException(status_code=404, detail="Rewrite not found")
-    return _row_to_record(res.data[0])
+    return _row_to_record(row)
