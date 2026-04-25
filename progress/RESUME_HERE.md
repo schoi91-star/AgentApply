@@ -22,7 +22,7 @@
 - `python -c "from app.main import app"` 통과 — 라우트 전부 마운트
 - `npm run typecheck && npm run build` 통과
 - `/api/health` → `{anthropic_configured:true, db_configured:true}`
-- DOCX/PDF 렌더 한글 이름 포함 정상 (`정수영 (Suyong Choi)` 테스트됨)
+- DOCX/PDF 렌더 한글 이름 포함 정상 (유니코드/RFC 5987 파일명 인코딩 확인)
 
 ## 바로 돌려 보고 싶을 때 (제일 빠른 경로)
 

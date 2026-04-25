@@ -90,9 +90,8 @@ burst 10 POSTs → [503 503 503 503 503 503 503 503 429 429]
 # render pipeline after refactors
 render_resume_to_docx → 36 KB, starts with PK\x03\x04
 render_resume_to_pdf  → 2.2 KB, starts with %PDF-
-  (tested with contact.name="정수영 (Suyong Choi)" to confirm
-   Korean names still render and the filename helper percent-encodes
-   correctly)
+  (tested with a Korean-character contact name to confirm Unicode
+   rendering and RFC 5987 percent-encoding of the download filename)
 
 # frontend
 npm run typecheck → clean
